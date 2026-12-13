@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,7 +55,7 @@ fun WearApp(vm: MainViewModel, onOpenInstallSettings: () -> Unit) {
                 modifier = Modifier.fillMaxSize(),
                 state = listState,
             ) {
-                item { ListHeader { Text("Wrist Store") } }
+                item { ListHeader { Text(stringResource(R.string.app_name)) } }
 
                 item { StatusBlock(state) }
 
@@ -62,8 +63,8 @@ fun WearApp(vm: MainViewModel, onOpenInstallSettings: () -> Unit) {
                     item {
                         Chip(
                             onClick = onOpenInstallSettings,
-                            label = { Text("Zezwól na instalację") },
-                            secondaryLabel = { Text("Wymagane raz") },
+                            label = { Text(stringResource(R.string.allow_install)) },
+                            secondaryLabel = { Text(stringResource(R.string.allow_install_hint)) },
                             colors = ChipDefaults.secondaryChipColors(),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -83,7 +84,7 @@ fun WearApp(vm: MainViewModel, onOpenInstallSettings: () -> Unit) {
                     Chip(
                         onClick = { vm.refreshIndex() },
                         enabled = !state.loadingIndex,
-                        label = { Text(if (state.loadingIndex) "Odświeżam…" else "Odśwież listę") },
+                        label = { Text(stringResource(if (state.loadingIndex) R.string.refreshing else R.string.refresh_list)) },
                         colors = ChipDefaults.secondaryChipColors(),
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -98,10 +99,10 @@ private fun AppChip(app: IndexApp, installed: Installed?, enabled: Boolean, onCl
     val best = app.bestVersion()
     val update = app.hasUpdate(installed)
     val secondary = when {
-        best == null -> "Nie na ten zegarek"
+        best == null -> stringResource(R.string.not_for_this_watch)
         installed == null -> best.versionName
-        update -> "↑ ${installed.versionName} → ${best.versionName}"
-        else -> "✓ ${installed.versionName}"
+        update -> stringResource(R.string.version_update, installed.versionName, best.versionName)
+        else -> stringResource(R.string.version_installed, installed.versionName)
     }
     Chip(
         onClick = onClick,

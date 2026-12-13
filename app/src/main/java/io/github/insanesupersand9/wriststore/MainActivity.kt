@@ -44,14 +44,14 @@ class MainActivity : ComponentActivity() {
             // System wants the user to confirm: show its install screen.
             val confirm = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
             if (confirm == null) {
-                vm.onInstallStatus(PackageInstaller.STATUS_FAILURE, "Brak ekranu potwierdzenia")
+                vm.onInstallStatus(PackageInstaller.STATUS_FAILURE, getString(R.string.install_no_confirm_screen))
                 return
             }
             try {
                 startActivity(confirm)
                 vm.onInstallStatus(status, message)
             } catch (e: ActivityNotFoundException) {
-                vm.onInstallStatus(PackageInstaller.STATUS_FAILURE, "Zegarek nie ma ekranu instalatora")
+                vm.onInstallStatus(PackageInstaller.STATUS_FAILURE, getString(R.string.install_no_installer))
             }
             return
         }

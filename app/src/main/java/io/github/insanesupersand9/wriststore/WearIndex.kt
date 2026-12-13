@@ -69,7 +69,7 @@ object WearIndex {
     fun parse(json: String): List<IndexApp> {
         val root = JSONObject(json)
         val format = root.optInt("formatVersion", 0)
-        check(format == FORMAT_VERSION) { "Nieznany format listy: $format" }
+        check(format == FORMAT_VERSION) { "Unknown list format: $format" }
 
         val arr = root.getJSONArray("apps")
         val out = ArrayList<IndexApp>(arr.length())
