@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wrist Store: Wear OS apps from F-Droid</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.4rem; }
+  li { margin: .4rem 0; }
+  .muted { color: #777; font-size: .9em; }
+  code { background: #f2f2f2; padding: 0 .3em; border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>Wrist Store: Wear OS apps from F-Droid</h1>
+<p>Machine-readable list: <a href="wear-index.json"><code>wear-index.json</code></a> <span class="muted" id="meta"></span></p>
+<ul id="list"><li class="muted">Loading…</li></ul>
+<script>
+  const pick = (m) => (m && (m["en-US"] || Object.values(m)[0])) || "";
+  fetch("wear-index.json").then(r => r.json()).then(idx => {
+    document.getElementById("meta").textContent =
+      "· " + idx.apps.length + " apps · generated " + new Date(idx.generated).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+    const ul = document.getElementById("list");
+    ul.innerHTML = "";
+    for (const a of idx.apps) {
+      const li = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = "https://f-droid.org/packages/" + a.packageName + "/";
+      link.textContent = pick(a.name) || a.packageName;
+      li.appendChild(link);
+      li.append(" " + a.versions[0].versionName + " ");
+      const s = document.createElement("span");
+      s.className = "muted";
+      s.textContent = pick(a.summary);
+      li.appendChild(s);
+      ul.appendChild(li);
+    }
+  }).catch(e => { document.getElementById("list").innerHTML = "<li>Error: " + e + "</li>"; });
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Download arrow into a tray, kept inside the 66dp safe zone of a 108dp adaptive icon -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- arrow shaft -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50,32h8v22h-8z" />
+    <!-- arrow head -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40,52h28l-14,14z" />
+    <!-- tray -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,66h6v6h24v-6h6v12h-36z" />
+</vector>
