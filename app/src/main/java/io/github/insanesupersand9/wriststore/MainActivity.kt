@@ -81,6 +81,8 @@ class MainActivity : ComponentActivity() {
 
     /** System uninstall screen; the list refreshes in onResume when we come back. */
     private fun uninstallApp(pkg: String) {
+        // Clear an old "Installed ✔" for this app; the system shows its own "Uninstalled" message.
+        vm.showMessage("", pkg)
         try {
             startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")))
         } catch (e: ActivityNotFoundException) {
