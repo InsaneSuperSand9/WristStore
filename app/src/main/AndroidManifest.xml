@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Lets later UPDATES of apps installed by us skip the confirm dialog (Android 12+) -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- "Uninstall" button: opens the system uninstall screen -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <!-- To read installed versions of other apps. Fine for a sideloaded app. -->
     <uses-permission

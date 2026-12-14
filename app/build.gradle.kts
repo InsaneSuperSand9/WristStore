@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.insanesupersand9.wriststore"
         minSdk = 30          // Wear OS 3+
         targetSdk = 34       // Wear OS 5 = Android 14
-        versionCode = 5
-        versionName = "0.3.2"
+        versionCode = 6
+        versionName = "0.4"
     }
 
     signingConfigs {
@@ -66,6 +66,7 @@ dependencies {
 
     implementation("androidx.wear.compose:compose-material:1.4.0")
     implementation("androidx.wear.compose:compose-foundation:1.4.0")
+    implementation("androidx.wear.compose:compose-navigation:1.4.0")
 
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")

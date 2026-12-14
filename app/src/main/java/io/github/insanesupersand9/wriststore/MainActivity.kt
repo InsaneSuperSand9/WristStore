@@ -18,7 +18,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            WearApp(vm = vm, onOpenInstallSettings = ::openInstallSettings)
+            WearApp(
+                vm = vm,
+                actions = AppActions(
+                    openInstallSettings = ::openInstallSettings,
+                    openApp = ::openApp,
+                    uninstall = ::uninstallApp,
+                ),
+            )
         }
         // Status can also arrive as a fresh launch (if the activity was not on top).
         if (savedInstanceState == null) handleInstallStatus(intent)
@@ -57,6 +64,30 @@ class MainActivity : ComponentActivity() {
         }
 
         vm.onInstallStatus(status, message)
+    }
+
+    private fun openApp(pkg: String) {
+        val launch = packageManager.getLaunchIntentForPackage(pkg)
+        if (launch == null) {
+            vm.showMessage(getString(R.string.status_cannot_open, pkg), pkg)
+            return
+        }
+        try {
+            startActivity(launch)
+        } catch (e: ActivityNotFoundException) {
+            vm.showMessage(getString(R.string.status_cannot_open, pkg), pkg)
+        }
+    }
+
+    /** System uninstall screen; the list refreshes in onResume when we come back. */
+    private fun uninstallApp(pkg: String) {
+        // Clear an old "Installed ✔" for this app; the system shows its own "Uninstalled" message.
+        vm.showMessage("", pkg)
+        try {
+            startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")))
+        } catch (e: ActivityNotFoundException) {
+            vm.showMessage(getString(R.string.status_no_uninstaller, pkg), pkg)
+        }
     }
 
     private fun openInstallSettings() {

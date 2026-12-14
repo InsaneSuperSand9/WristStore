@@ -24,6 +24,8 @@ data class UiState(
     val busy: Boolean = false,
     val progress: Float? = null,
     val status: String = "",
+    /** The app the status line is about (shown on its detail screen), or null for general messages. */
+    val statusPackage: String? = null,
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -32,6 +34,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     private val ctx: Context get() = getApplication<Application>()
+
+    /** App currently being installed; install results are reported for it. */
+    private var currentPackage: String? = null
 
     init {
         refreshIndex()
@@ -57,6 +62,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         apps = apps,
                         loadingIndex = false,
                         status = if (it.busy) it.status else ctx.resources.getQuantityString(R.plurals.status_app_count, apps.size, apps.size),
+                        statusPackage = if (it.busy) it.statusPackage else null,
                     )
                 }
                 refreshInstalled()
@@ -72,6 +78,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             it.apps.isEmpty() -> ctx.getString(R.string.status_no_list, reason)
                             else -> ctx.getString(R.string.status_offline, reason)
                         },
+                        statusPackage = if (it.busy) it.statusPackage else null,
                     )
                 }
             }
@@ -95,29 +102,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update {
             it.copy(
                 status = ctx.getString(R.string.status_adb_hint, ctx.packageName),
+                statusPackage = null,
             )
         }
     }
 
+    /** A message about one app, e.g. from Open / Uninstall in MainActivity. */
+    fun showMessage(text: String, packageName: String?) {
+        _state.update { it.copy(status = text, statusPackage = packageName) }
+    }
+
     fun install(app: IndexApp) {
         if (_state.value.busy) return
+        val pkg = app.packageName
 
         val version = app.bestVersion()
         if (version == null) {
-            _state.update { it.copy(status = ctx.getString(R.string.status_no_compatible, app.name)) }
+            showMessage(ctx.getString(R.string.status_no_compatible, app.name), pkg)
             return
         }
-        val installedCode = _state.value.installed[app.packageName]?.versionCode
+        val installedCode = _state.value.installed[pkg]?.versionCode
         if (installedCode != null && installedCode >= version.versionCode) {
-            _state.update { it.copy(status = ctx.getString(R.string.status_up_to_date, app.name, version.versionName)) }
+            showMessage(ctx.getString(R.string.status_up_to_date, app.name, version.versionName), pkg)
             return
         }
         if (!ctx.packageManager.canRequestPackageInstalls()) {
-            _state.update { it.copy(canInstall = false, status = ctx.getString(R.string.status_allow_first)) }
+            _state.update { it.copy(canInstall = false) }
+            showMessage(ctx.getString(R.string.status_allow_first), pkg)
             return
         }
 
-        _state.update { it.copy(busy = true, progress = null, status = ctx.getString(R.string.status_wifi)) }
+        currentPackage = pkg
+        _state.update { it.copy(busy = true, progress = null, status = ctx.getString(R.string.status_wifi), statusPackage = pkg) }
 
         viewModelScope.launch {
             val lease = WifiLease(ctx)
@@ -172,15 +188,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             PackageInstaller.STATUS_FAILURE_STORAGE -> ctx.getString(R.string.install_storage, msg)
             else -> ctx.getString(R.string.install_failed, status, msg)
         }
-        _state.update { it.copy(busy = false, progress = null, status = text.trim()) }
+        _state.update { it.copy(busy = false, progress = null, status = text.trim(), statusPackage = currentPackage) }
         if (status == PackageInstaller.STATUS_SUCCESS) refreshInstalled()
     }
 
     private fun setStatus(text: String) {
-        _state.update { it.copy(status = text, progress = null) }
+        _state.update { it.copy(status = text, progress = null, statusPackage = currentPackage) }
     }
 
     private fun finish(text: String) {
-        _state.update { it.copy(busy = false, progress = null, status = text) }
+        _state.update { it.copy(busy = false, progress = null, status = text, statusPackage = currentPackage) }
     }
 }

@@ -33,6 +33,21 @@
     <string name="status_confirm">Confirm the install on your watch</string>
     <string name="status_error">Error: %1$s</string>
 
+    <!-- App detail screen -->
+    <string name="detail_install">Install %1$s</string>
+    <string name="detail_update">Update to %1$s</string>
+    <string name="detail_open">Open</string>
+    <string name="detail_uninstall">Uninstall</string>
+    <string name="detail_version">Latest version</string>
+    <string name="detail_installed">Installed</string>
+    <string name="detail_size">Download size</string>
+    <string name="detail_license">License</string>
+    <string name="detail_anti_features">Anti-features</string>
+    <string name="detail_not_compatible">No version of this app runs on this watch</string>
+    <string name="detail_not_found">This app is no longer in the list</string>
+    <string name="status_cannot_open">%1$s has no screen to open</string>
+    <string name="status_no_uninstaller">This watch has no uninstall screen. From a computer:\nadb uninstall %1$s</string>
+
     <!-- Install results -->
     <string name="install_success">Installed ✔</string>
     <string name="install_aborted">Cancelled</string>
