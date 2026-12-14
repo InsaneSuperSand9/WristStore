@@ -23,12 +23,12 @@ data class UiState(
     val loadingIndex: Boolean = false,
     val busy: Boolean = false,
     val progress: Float? = null,
-    val status: String = "Ładuję listę…",
+    val status: String = "",
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val _state = MutableStateFlow(UiState())
+    private val _state = MutableStateFlow(UiState(status = app.getString(R.string.status_loading)))
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     private val ctx: Context get() = getApplication<Application>()
@@ -56,7 +56,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     it.copy(
                         apps = apps,
                         loadingIndex = false,
-                        status = if (it.busy) it.status else "${apps.size} apek na Wear OS",
+                        status = if (it.busy) it.status else ctx.resources.getQuantityString(R.plurals.status_app_count, apps.size, apps.size),
                     )
                 }
                 refreshInstalled()
@@ -69,8 +69,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         loadingIndex = false,
                         status = when {
                             it.busy -> it.status
-                            it.apps.isEmpty() -> "Brak listy: $reason"
-                            else -> "Lista offline ($reason)"
+                            it.apps.isEmpty() -> ctx.getString(R.string.status_no_list, reason)
+                            else -> ctx.getString(R.string.status_offline, reason)
                         },
                     )
                 }
@@ -94,8 +94,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun showAdbHint() {
         _state.update {
             it.copy(
-                status = "Brak tego ekranu na zegarku. Z komputera:\n" +
-                    "adb shell appops set ${ctx.packageName} REQUEST_INSTALL_PACKAGES allow",
+                status = ctx.getString(R.string.status_adb_hint, ctx.packageName),
             )
         }
     }
@@ -105,28 +104,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
         val version = app.bestVersion()
         if (version == null) {
-            _state.update { it.copy(status = "${app.name}: brak wersji na ten zegarek") }
+            _state.update { it.copy(status = ctx.getString(R.string.status_no_compatible, app.name)) }
             return
         }
         val installedCode = _state.value.installed[app.packageName]?.versionCode
         if (installedCode != null && installedCode >= version.versionCode) {
-            _state.update { it.copy(status = "${app.name}: masz najnowszą (${version.versionName})") }
+            _state.update { it.copy(status = ctx.getString(R.string.status_up_to_date, app.name, version.versionName)) }
             return
         }
         if (!ctx.packageManager.canRequestPackageInstalls()) {
-            _state.update { it.copy(canInstall = false, status = "Najpierw zezwól na instalację") }
+            _state.update { it.copy(canInstall = false, status = ctx.getString(R.string.status_allow_first)) }
             return
         }
 
-        _state.update { it.copy(busy = true, progress = null, status = "Szukam Wi-Fi…") }
+        _state.update { it.copy(busy = true, progress = null, status = ctx.getString(R.string.status_wifi)) }
 
         viewModelScope.launch {
             val lease = WifiLease(ctx)
             var apk: File? = null
             try {
                 val network = lease.acquire(timeoutMs = 8_000)
-                val via = if (network != null) " (Wi-Fi)" else ""
-                setStatus("Pobieram ${app.name} ${version.versionName}$via…")
+                val downloading = if (network != null) R.string.status_downloading_wifi else R.string.status_downloading
+                setStatus(ctx.getString(downloading, app.name, version.versionName))
 
                 val dir = File(ctx.cacheDir, "apk").apply { mkdirs() }
                 val file = File(dir, "${app.packageName}_${version.versionCode}.apk")
@@ -138,21 +137,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 lease.release()
 
-                setStatus("Sprawdzam APK…")
+                setStatus(ctx.getString(R.string.status_verifying))
                 val info = ctx.packageManager.archiveInfoOrNull(file)
-                    ?: error("Plik nie jest poprawnym APK")
-                check(info.packageName == app.packageName) { "Inny pakiet w APK: ${info.packageName}" }
-                check(info.longVersionCode == version.versionCode) { "Inna wersja w APK: ${info.longVersionCode}" }
+                    ?: error("Not a valid APK file")
+                check(info.packageName == app.packageName) { "Wrong package in APK: ${info.packageName}" }
+                check(info.longVersionCode == version.versionCode) { "Wrong version in APK: ${info.longVersionCode}" }
 
-                setStatus("Instaluję…")
+                setStatus(ctx.getString(R.string.status_installing))
                 withContext(Dispatchers.IO) { Installer.install(ctx, file, app.packageName) }
                 // The final result arrives in onInstallStatus(). Don't block the UI meanwhile:
                 // if the user swipes the confirm screen away, Android sometimes sends nothing.
-                finish("Potwierdź instalację…")
+                finish(ctx.getString(R.string.status_confirm))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                finish("Błąd: ${e.message ?: e.javaClass.simpleName}")
+                finish(ctx.getString(R.string.status_error, e.message ?: e.javaClass.simpleName))
             } finally {
                 lease.release()
                 apk?.delete()
@@ -163,15 +162,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun onInstallStatus(status: Int, message: String?) {
         val msg = message ?: ""
         val text = when (status) {
-            PackageInstaller.STATUS_PENDING_USER_ACTION -> "Potwierdź instalację na zegarku"
-            PackageInstaller.STATUS_SUCCESS -> "Zainstalowano ✔"
-            PackageInstaller.STATUS_FAILURE_ABORTED -> "Anulowano"
-            PackageInstaller.STATUS_FAILURE_BLOCKED -> "Zablokowane przez system. $msg"
-            PackageInstaller.STATUS_FAILURE_CONFLICT -> "Konflikt (inny podpis? odinstaluj starą). $msg"
-            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "Niekompatybilna z zegarkiem. $msg"
-            PackageInstaller.STATUS_FAILURE_INVALID -> "Uszkodzony APK. $msg"
-            PackageInstaller.STATUS_FAILURE_STORAGE -> "Brak miejsca. $msg"
-            else -> "Błąd instalacji ($status). $msg"
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> ctx.getString(R.string.status_confirm)
+            PackageInstaller.STATUS_SUCCESS -> ctx.getString(R.string.install_success)
+            PackageInstaller.STATUS_FAILURE_ABORTED -> ctx.getString(R.string.install_aborted)
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> ctx.getString(R.string.install_blocked, msg)
+            PackageInstaller.STATUS_FAILURE_CONFLICT -> ctx.getString(R.string.install_conflict, msg)
+            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> ctx.getString(R.string.install_incompatible, msg)
+            PackageInstaller.STATUS_FAILURE_INVALID -> ctx.getString(R.string.install_invalid, msg)
+            PackageInstaller.STATUS_FAILURE_STORAGE -> ctx.getString(R.string.install_storage, msg)
+            else -> ctx.getString(R.string.install_failed, status, msg)
         }
         _state.update { it.copy(busy = false, progress = null, status = text.trim()) }
         if (status == PackageInstaller.STATUS_SUCCESS) refreshInstalled()

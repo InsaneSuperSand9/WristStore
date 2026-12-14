@@ -1,68 +1,75 @@
 # Wrist Store
 
-Sklep z apkami open source z F-Droid na zegarki z Wear OS. Pokazuje apki z F-Droid, które działają na zegarku, i instaluje je bez telefonu i bez adb.
+An app store for Wear OS watches with open-source apps from [F-Droid](https://f-droid.org). It lists the F-Droid apps that run on a watch and installs them directly on the watch: no phone and no adb needed.
 
-## Jak to działa
+## How it works
 
 ```
-F-Droid index-v2.json (dziesiątki MB)
-        │  GitHub Action, raz dziennie
+F-Droid index-v2.json (tens of MB)
+        │  GitHub Action, once a day
         ▼
-tools/build_wear_index.py  → zostawia tylko apki z android.hardware.type.watch
+tools/build_wear_index.py  → keeps only apps that require android.hardware.type.watch
         │
         ▼
-GitHub Pages: wear-index.json (kilka kB)
+GitHub Pages: wear-index.json (a few kB)
         │
         ▼
-zegarek: lista → pobranie APK z f-droid.org → SHA-256 → PackageInstaller
+watch: list → download APK from f-droid.org → check SHA-256 → PackageInstaller
 ```
 
-## Konfiguracja (raz)
+- **App list:** https://insanesupersand9.github.io/WristStore/
+- **Machine-readable list:** https://insanesupersand9.github.io/WristStore/wear-index.json
 
-1. Wypchnij repo na GitHuba (publiczne, wtedy Pages jest za darmo)
-2. **Settings > Pages > Build and deployment > Source: GitHub Actions**
-3. **Actions > Wear index > Run workflow**, poczekaj aż będzie zielone
-4. Wejdź na https://insanesupersand9.github.io/WristStore/, powinna być lista apek
-5. `Config.kt` już wskazuje na `https://insanesupersand9.github.io/WristStore/wear-index.json`
-6. Run na zegarek
+## Install on a watch
 
-Akcja potem sama odświeża listę codziennie o 04:17 UTC.
+1. On the watch: **Developer options > Wireless debugging**
+2. Pair and connect from a computer:
+   ```bash
+   adb pair IP:PORT      # code shown on the watch
+   adb connect IP:PORT
+   ```
+3. Open the project in Android Studio, pick the watch, **Run**
+4. In the app, tap **Allow installing**. If the watch has no screen for it:
+   ```bash
+   adb shell appops set io.github.insanesupersand9.wriststore REQUEST_INSTALL_PACKAGES allow
+   ```
 
-## Uruchomienie na zegarku
-
-1. Zegarek: Opcje programisty > Debugowanie bezprzewodowe
-2. `adb pair IP:PORT` (kod z zegarka), potem `adb connect IP:PORT`
-3. Android Studio: wybierz zegarek, Run
-4. W apce: **Zezwól na instalację**. Jeśli zegarek nie ma tego ekranu:
-   `adb shell appops set io.github.insanesupersand9.wriststore REQUEST_INSTALL_PACKAGES allow`
-
-## Test skryptu lokalnie
+## Build the list locally
 
 ```bash
 python3 tools/build_wear_index.py --out site/wear-index.json
 ```
 
-Bez argumentu `--input` pobiera prawdziwy indeks z f-droid.org.
+Downloads the real index from f-droid.org. Use `--input index-v2.json` to work from a local file.
 
-## Pliki
+## Hosting your own list (forks)
 
-| Plik | Co robi |
+1. **Settings > Pages > Build and deployment > Source: GitHub Actions**
+2. **Actions > Wear index > Run workflow**
+3. Point `INDEX_URL` in `Config.kt` at `https://<user>.github.io/<repo>/wear-index.json`
+
+The workflow then rebuilds the list every day at 04:17 UTC.
+
+## Project layout
+
+| File | What it does |
 |---|---|
-| `tools/build_wear_index.py` | filtruje indeks F-Droid do apek na Wear OS |
-| `.github/workflows/wear-index.yml` | codzienny build + publikacja na Pages |
-| `site/index.html` | podgląd listy w przeglądarce |
-| `Config.kt` | adres `wear-index.json` |
-| `WearIndex.kt` | pobieranie, cache i parsowanie listy, wybór wersji pod zegarek (SDK, ABI) |
-| `MainViewModel.kt` | flow: Wi-Fi > pobranie > SHA-256 > instalacja |
-| `Http.kt` | GET + pobieranie z postępem i SHA-256 |
-| `WifiLease.kt` | żądanie Wi-Fi na czas pobierania |
-| `Installer.kt` | sesja `PackageInstaller` |
-| `MainActivity.kt` | status instalacji, ekran potwierdzenia |
+| `tools/build_wear_index.py` | filters the F-Droid index down to Wear OS apps |
+| `.github/workflows/wear-index.yml` | daily build and publish to GitHub Pages |
+| `site/index.html` | human-readable list in the browser |
+| `Config.kt` | URL of `wear-index.json` |
+| `WearIndex.kt` | download, cache and parse the list; pick a version this watch can run (SDK, ABI) |
+| `MainViewModel.kt` | flow: Wi-Fi → download → SHA-256 → install |
+| `Http.kt` | GET and download with progress and SHA-256 |
+| `WifiLease.kt` | asks the watch for Wi-Fi during downloads |
+| `Installer.kt` | `PackageInstaller` session |
+| `MainActivity.kt` | install status, system confirm screen |
 | `WearApp.kt` | UI (Compose for Wear OS) |
+| `res/values/strings.xml` | all UI text, ready for translations |
 
-## Znane ograniczenia
+## Known limitations
 
-- Brak ikon apek w UI (adresy są już w `wear-index.json`)
-- Brak aktualizacji w tle
-- Lista pokazuje tylko apki, które deklarują `android.hardware.type.watch` jako wymagane
-- GitHub wyłącza zaplanowane akcje w repo bez aktywności przez 60 dni, wtedy wystarczy je włączyć w zakładce Actions
+- No app icons in the UI yet (icon URLs are already in `wear-index.json`)
+- No background updates
+- Only apps that declare `android.hardware.type.watch` as required are listed
+- GitHub pauses scheduled workflows after 60 days without repo activity; re-enable it in the Actions tab

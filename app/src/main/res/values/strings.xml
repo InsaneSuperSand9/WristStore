@@ -1,4 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Wrist Store</string>
+
+    <!-- Buttons -->
+    <string name="allow_install">Allow installing</string>
+    <string name="allow_install_hint">Needed once</string>
+    <string name="refresh_list">Refresh list</string>
+    <string name="refreshing">Refreshing…</string>
+
+    <!-- App row, second line -->
+    <string name="not_for_this_watch">Not for this watch</string>
+    <string name="version_update">↑ %1$s → %2$s</string>
+    <string name="version_installed">✓ %1$s</string>
+
+    <!-- Status line -->
+    <string name="status_loading">Loading list…</string>
+    <plurals name="status_app_count">
+        <item quantity="one">%d Wear OS app</item>
+        <item quantity="other">%d Wear OS apps</item>
+    </plurals>
+    <string name="status_no_list">No app list: %1$s</string>
+    <string name="status_offline">Offline list (%1$s)</string>
+    <string name="status_adb_hint">This watch has no screen for that. From a computer:\nadb shell appops set %1$s REQUEST_INSTALL_PACKAGES allow</string>
+    <string name="status_up_to_date">%1$s: already up to date (%2$s)</string>
+    <string name="status_no_compatible">%1$s: no version for this watch</string>
+    <string name="status_allow_first">Allow installing first</string>
+    <string name="status_wifi">Looking for Wi-Fi…</string>
+    <string name="status_downloading">Downloading %1$s %2$s…</string>
+    <string name="status_downloading_wifi">Downloading %1$s %2$s (Wi-Fi)…</string>
+    <string name="status_verifying">Checking APK…</string>
+    <string name="status_installing">Installing…</string>
+    <string name="status_confirm">Confirm the install on your watch</string>
+    <string name="status_error">Error: %1$s</string>
+
+    <!-- Install results -->
+    <string name="install_success">Installed ✔</string>
+    <string name="install_aborted">Cancelled</string>
+    <string name="install_blocked">Blocked by the system. %1$s</string>
+    <string name="install_conflict">Conflict (different signature? Uninstall the old version). %1$s</string>
+    <string name="install_incompatible">Not compatible with this watch. %1$s</string>
+    <string name="install_invalid">Broken APK. %1$s</string>
+    <string name="install_storage">Not enough storage. %1$s</string>
+    <string name="install_failed">Install failed (%1$d). %2$s</string>
+    <string name="install_no_confirm_screen">No confirmation screen</string>
+    <string name="install_no_installer">This watch has no installer screen</string>
 </resources>

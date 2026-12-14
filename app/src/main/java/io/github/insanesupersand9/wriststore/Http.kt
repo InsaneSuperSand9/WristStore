@@ -71,15 +71,15 @@ object Http {
                 }
             }
 
-            if (total > 0 && tmp.length() != total) error("Niepełne pobieranie (${tmp.length()}/$total B)")
+            if (total > 0 && tmp.length() != total) error("Incomplete download (${tmp.length()}/$total B)")
 
             val actual = digest.digest().joinToString("") { "%02x".format(it) }
             if (!actual.equals(expectedSha256, ignoreCase = true)) {
-                error("SHA-256 się nie zgadza, plik odrzucony")
+                error("SHA-256 mismatch, file rejected")
             }
 
             dest.delete()
-            if (!tmp.renameTo(dest)) error("Nie mogę zapisać ${dest.name}")
+            if (!tmp.renameTo(dest)) error("Cannot save ${dest.name}")
         } finally {
             conn.disconnect()
             tmp.delete()
