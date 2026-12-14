@@ -86,7 +86,8 @@ The workflow then rebuilds the list every day at 04:17 UTC.
 | `WifiLease.kt` | asks the watch for Wi-Fi during downloads |
 | `Installer.kt` | `PackageInstaller` session |
 | `MainActivity.kt` | install status, system confirm screen |
-| `WearApp.kt` | UI (Compose for Wear OS) |
+| `WearApp.kt` | navigation and the app list (Compose for Wear OS) |
+| `AppDetail.kt` | app screen: install / update / open / uninstall, details |
 | `AppIcon.kt`, `IconCache.kt` | app icons: memory + disk cache, letter placeholder when F-Droid has no icon |
 | `res/values/strings.xml` | all UI text, ready for translations |
 

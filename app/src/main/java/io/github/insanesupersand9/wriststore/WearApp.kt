@@ -30,9 +30,22 @@ import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
+import androidx.wear.compose.navigation.SwipeDismissableNavHost
+import androidx.wear.compose.navigation.composable
+import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+
+/** Things only the Activity can do (they start other apps' screens). */
+class AppActions(
+    val openInstallSettings: () -> Unit,
+    val openApp: (packageName: String) -> Unit,
+    val uninstall: (packageName: String) -> Unit,
+)
+
+private const val ROUTE_LIST = "list"
+private const val ROUTE_APP = "app/{pkg}"
 
 @Composable
-fun WearApp(vm: MainViewModel, onOpenInstallSettings: () -> Unit) {
+fun WearApp(vm: MainViewModel, actions: AppActions) {
     val state by vm.state.collectAsState()
 
     // Keep the screen on while downloading, otherwise Wear OS may cut the network.
@@ -42,60 +55,89 @@ fun WearApp(vm: MainViewModel, onOpenInstallSettings: () -> Unit) {
         onDispose { view.keepScreenOn = false }
     }
 
-    // Apps with an update first, the rest keeps the index order (by name).
-    val apps = state.apps.sortedByDescending { it.hasUpdate(state.installed[it.packageName]) }
-
     MaterialTheme {
-        val listState = rememberScalingLazyListState()
-        Scaffold(
-            timeText = { TimeText() },
-            positionIndicator = { PositionIndicator(scalingLazyListState = listState) },
-        ) {
-            ScalingLazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                state = listState,
-            ) {
-                item { ListHeader { Text(stringResource(R.string.app_name)) } }
-
-                item { StatusBlock(state) }
-
-                if (!state.canInstall) {
-                    item {
-                        Chip(
-                            onClick = onOpenInstallSettings,
-                            label = { Text(stringResource(R.string.allow_install)) },
-                            secondaryLabel = { Text(stringResource(R.string.allow_install_hint)) },
-                            colors = ChipDefaults.secondaryChipColors(),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-
-                items(apps, key = { it.packageName }) { app ->
-                    AppChip(
-                        app = app,
-                        installed = state.installed[app.packageName],
-                        enabled = !state.busy,
-                        onClick = { vm.install(app) },
-                    )
-                }
-
-                item {
-                    Chip(
-                        onClick = { vm.refreshIndex() },
-                        enabled = !state.loadingIndex,
-                        label = { Text(stringResource(if (state.loadingIndex) R.string.refreshing else R.string.refresh_list)) },
-                        colors = ChipDefaults.secondaryChipColors(),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+        // Swipe right goes back from the detail screen to the list.
+        val nav = rememberSwipeDismissableNavController()
+        SwipeDismissableNavHost(navController = nav, startDestination = ROUTE_LIST) {
+            composable(ROUTE_LIST) {
+                AppListScreen(
+                    state = state,
+                    onOpenInstallSettings = actions.openInstallSettings,
+                    onRefresh = vm::refreshIndex,
+                    onSelect = { app -> nav.navigate("app/${app.packageName}") },
+                )
+            }
+            composable(ROUTE_APP) { entry ->
+                AppDetailScreen(
+                    state = state,
+                    packageName = entry.arguments?.getString("pkg").orEmpty(),
+                    onInstall = vm::install,
+                    onOpen = actions.openApp,
+                    onUninstall = actions.uninstall,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun AppChip(app: IndexApp, installed: Installed?, enabled: Boolean, onClick: () -> Unit) {
+private fun AppListScreen(
+    state: UiState,
+    onOpenInstallSettings: () -> Unit,
+    onRefresh: () -> Unit,
+    onSelect: (IndexApp) -> Unit,
+) {
+    // Apps with an update first, the rest keeps the index order (by name).
+    val apps = state.apps.sortedByDescending { it.hasUpdate(state.installed[it.packageName]) }
+    val listState = rememberScalingLazyListState()
+
+    Scaffold(
+        timeText = { TimeText() },
+        positionIndicator = { PositionIndicator(scalingLazyListState = listState) },
+    ) {
+        ScalingLazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+        ) {
+            item { ListHeader { Text(stringResource(R.string.app_name)) } }
+
+            item { StatusBlock(state) }
+
+            if (!state.canInstall) {
+                item {
+                    Chip(
+                        onClick = onOpenInstallSettings,
+                        label = { Text(stringResource(R.string.allow_install)) },
+                        secondaryLabel = { Text(stringResource(R.string.allow_install_hint)) },
+                        colors = ChipDefaults.secondaryChipColors(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            items(apps, key = { it.packageName }) { app ->
+                AppChip(
+                    app = app,
+                    installed = state.installed[app.packageName],
+                    onClick = { onSelect(app) },
+                )
+            }
+
+            item {
+                Chip(
+                    onClick = onRefresh,
+                    enabled = !state.loadingIndex,
+                    label = { Text(stringResource(if (state.loadingIndex) R.string.refreshing else R.string.refresh_list)) },
+                    colors = ChipDefaults.secondaryChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppChip(app: IndexApp, installed: Installed?, onClick: () -> Unit) {
     val best = app.bestVersion()
     val update = app.hasUpdate(installed)
     val secondary = when {
@@ -106,7 +148,6 @@ private fun AppChip(app: IndexApp, installed: Installed?, enabled: Boolean, onCl
     }
     Chip(
         onClick = onClick,
-        enabled = enabled && best != null,
         icon = { AppIcon(app) },
         label = { Text(app.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         secondaryLabel = { Text(secondary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -117,7 +158,7 @@ private fun AppChip(app: IndexApp, installed: Installed?, enabled: Boolean, onCl
 }
 
 @Composable
-private fun StatusBlock(state: UiState) {
+internal fun StatusBlock(state: UiState) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier

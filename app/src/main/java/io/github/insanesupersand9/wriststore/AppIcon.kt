@@ -14,13 +14,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 
 /** Round app icon. Shows a coloured letter while loading, or if F-Droid has no icon. */
 @Composable
-fun AppIcon(app: IndexApp, modifier: Modifier = Modifier) {
+fun AppIcon(app: IndexApp, modifier: Modifier = Modifier, size: Dp = ChipDefaults.LargeIconSize) {
     val context = LocalContext.current
     val url = app.iconUrl
 
@@ -31,7 +32,7 @@ fun AppIcon(app: IndexApp, modifier: Modifier = Modifier) {
     }
 
     val shape = modifier
-        .size(ChipDefaults.LargeIconSize)
+        .size(size)
         .clip(CircleShape)
 
     val image = bitmap
