@@ -49,14 +49,21 @@ def signers(version: dict) -> list:
     return ((version.get("manifest") or {}).get("signer") or {}).get("sha256") or []
 
 
-def pick_localized_file(files: dict | None, repo: str) -> str | None:
+def pick_localized_file(files: dict | None, repo: str) -> tuple[str | None, str | None]:
+    """Returns (url, sha256) of the English file if there is one, else of any locale."""
     if not files:
-        return None
+        return None, None
+    chosen = None
     for loc in ("en-US", "en"):
-        if loc in files and files[loc].get("name"):
-            return repo_url(repo, files[loc]["name"])
-    first = next(iter(files.values()))
-    return repo_url(repo, first["name"]) if first.get("name") else None
+        if files.get(loc, {}).get("name"):
+            chosen = files[loc]
+            break
+    if chosen is None:
+        chosen = next((f for f in files.values() if f.get("name")), None)
+    if chosen is None:
+        return None, None
+    sha = chosen.get("sha256")
+    return repo_url(repo, chosen["name"]), (sha.lower() if sha else None)
 
 
 def display_name(app: dict) -> str:
@@ -107,11 +114,13 @@ def build_apps(index: dict, repo: str) -> list:
                 item["maxSdk"] = manifest["maxSdkVersion"]
             out_versions.append(item)
 
+        icon_url, icon_sha256 = pick_localized_file(meta.get("icon"), repo)
         apps.append({
             "packageName": package_name,
             "name": meta.get("name") or {"en-US": package_name},
             "summary": meta.get("summary") or {},
-            "icon": pick_localized_file(meta.get("icon"), repo),
+            "icon": icon_url,
+            "iconSha256": icon_sha256,
             "license": meta.get("license"),
             "sourceCode": meta.get("sourceCode"),
             "categories": meta.get("categories") or [],

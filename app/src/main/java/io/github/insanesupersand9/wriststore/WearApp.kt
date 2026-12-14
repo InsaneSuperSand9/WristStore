@@ -107,6 +107,7 @@ private fun AppChip(app: IndexApp, installed: Installed?, enabled: Boolean, onCl
     Chip(
         onClick = onClick,
         enabled = enabled && best != null,
+        icon = { AppIcon(app) },
         label = { Text(app.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         secondaryLabel = { Text(secondary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         // Installed and up to date = muted, everything actionable = primary colour.

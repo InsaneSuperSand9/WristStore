@@ -25,6 +25,12 @@
     ul.innerHTML = "";
     for (const a of idx.apps) {
       const li = document.createElement("li");
+      const img = document.createElement("img");
+      img.width = img.height = 24;
+      img.alt = "";
+      img.style.cssText = "vertical-align:middle;margin-right:.4em;border-radius:50%;background:#ddd";
+      if (a.icon) img.src = a.icon;
+      li.appendChild(img);
       const link = document.createElement("a");
       link.href = "https://f-droid.org/packages/" + a.packageName + "/";
       link.textContent = pick(a.name) || a.packageName;

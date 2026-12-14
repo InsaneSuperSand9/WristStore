@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.insanesupersand9.wriststore"
         minSdk = 30          // Wear OS 3+
         targetSdk = 34       // Wear OS 5 = Android 14
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
     }
 
     buildTypes {
