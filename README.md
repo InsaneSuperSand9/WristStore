@@ -42,6 +42,10 @@ adb install WristStore-v0.3.1.apk
    adb shell appops set io.github.insanesupersand9.wriststore REQUEST_INSTALL_PACKAGES allow
    ```
 
+## Debug vs release builds
+
+Android Studio's **Run** installs a debug build as a separate app, **Wrist Store (debug)** (`io.github.insanesupersand9.wriststore.debug`), so it never clashes with the signed release APK on the same watch.
+
 ## Releasing
 
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`

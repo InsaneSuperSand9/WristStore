@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.insanesupersand9.wriststore"
         minSdk = 30          // Wear OS 3+
         targetSdk = 34       // Wear OS 5 = Android 14
-        versionCode = 4
-        versionName = "0.3.1"
+        versionCode = 5
+        versionName = "0.3.2"
     }
 
     signingConfigs {
@@ -32,8 +32,17 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: removes unused code and resources, so the APK is a fraction of the size.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
+        }
+        debug {
+            // Separate app next to the release one ("Wrist Store (debug)", see src/debug/res),
+            // so Android Studio's Run never clashes with the signed release build.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
         }
     }
 

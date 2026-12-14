@@ -33,6 +33,10 @@ jobs:
       - name: Build debug and release (unsigned)
         run: ./gradlew --no-daemon assembleDebug assembleRelease
 
+      - name: APK sizes
+        run: |
+          ls -l app/build/outputs/apk/*/*.apk | awk '{printf "%8.1f MB  %s\n", $5/1048576, $9}' | tee -a "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@v4
         with:
           name: WristStore-debug
