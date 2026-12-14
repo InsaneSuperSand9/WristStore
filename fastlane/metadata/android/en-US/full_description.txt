@@ -1,0 +1,13 @@
+Wrist Store is a small app store for Wear OS watches. It lists the apps from the official F-Droid repository that run on a watch and installs them directly on the watch, without a phone, a computer or adb.
+
+Features:
+* List of Wear OS apps from F-Droid, rebuilt every day
+* Install and update apps right on the watch
+* Every download is checked against the SHA-256 from the F-Droid index
+* Uses the watch's Wi-Fi for downloads when it can
+* Works offline with the last saved list
+* No account, no tracking, no ads
+
+How it works: once a day a GitHub Action reads the full F-Droid index, keeps only the apps that declare Wear OS support and publishes a small list. The watch downloads that list, and the APKs come straight from f-droid.org.
+
+Each install has to be confirmed on the watch, and the first time you need to allow Wrist Store to install apps.
