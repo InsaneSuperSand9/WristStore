@@ -1,0 +1,2 @@
+* Signed APK on GitHub Releases, so the app can be installed without Android Studio
+* No changes in the app itself
