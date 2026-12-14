@@ -32,13 +32,13 @@ object Http {
 
     /**
      * Downloads to [dest] via a .part file and checks its SHA-256 against [expectedSha256]
-     * (hex, from the index). [onProgress] gets 0..1, or is not called if size is unknown.
+     * (hex, from the index; null = no check). [onProgress] gets 0..1, or is not called if size is unknown.
      */
     fun download(
         url: String,
         dest: File,
         network: Network?,
-        expectedSha256: String,
+        expectedSha256: String?,
         onProgress: (Float) -> Unit,
     ) {
         val conn = open(url, network)
@@ -74,7 +74,7 @@ object Http {
             if (total > 0 && tmp.length() != total) error("Incomplete download (${tmp.length()}/$total B)")
 
             val actual = digest.digest().joinToString("") { "%02x".format(it) }
-            if (!actual.equals(expectedSha256, ignoreCase = true)) {
+            if (expectedSha256 != null && !actual.equals(expectedSha256, ignoreCase = true)) {
                 error("SHA-256 mismatch, file rejected")
             }
 

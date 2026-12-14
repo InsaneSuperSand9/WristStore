@@ -65,11 +65,11 @@ The workflow then rebuilds the list every day at 04:17 UTC.
 | `Installer.kt` | `PackageInstaller` session |
 | `MainActivity.kt` | install status, system confirm screen |
 | `WearApp.kt` | UI (Compose for Wear OS) |
+| `AppIcon.kt`, `IconCache.kt` | app icons: memory + disk cache, letter placeholder when F-Droid has no icon |
 | `res/values/strings.xml` | all UI text, ready for translations |
 
 ## Known limitations
 
-- No app icons in the UI yet (icon URLs are already in `wear-index.json`)
 - No background updates
 - Only apps that declare `android.hardware.type.watch` as required are listed
 - GitHub pauses scheduled workflows after 60 days without repo activity; re-enable it in the Actions tab

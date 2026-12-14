@@ -31,6 +31,9 @@ data class IndexApp(
     val packageName: String,
     val name: String,
     val summary: String,
+    /** Icon URL on f-droid.org, or null if F-Droid has none for this app. */
+    val iconUrl: String?,
+    val iconSha256: String?,
     /** Newest first. */
     val versions: List<IndexVersion>,
 ) {
@@ -95,6 +98,8 @@ object WearIndex {
                 packageName = pkg,
                 name = localized(a.optJSONObject("name")).ifEmpty { pkg },
                 summary = localized(a.optJSONObject("summary")),
+                iconUrl = if (a.isNull("icon")) null else a.getString("icon"),
+                iconSha256 = if (a.isNull("iconSha256")) null else a.getString("iconSha256").lowercase(Locale.ROOT),
                 versions = versions,
             )
         }
