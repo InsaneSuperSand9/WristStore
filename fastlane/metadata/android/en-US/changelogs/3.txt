@@ -1,0 +1,6 @@
+First public release.
+
+* List of Wear OS apps from F-Droid, rebuilt every day
+* Install and update apps right on the watch
+* SHA-256 check for every download
+* App icons in the list

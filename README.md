@@ -73,3 +73,7 @@ The workflow then rebuilds the list every day at 04:17 UTC.
 - No background updates
 - Only apps that declare `android.hardware.type.watch` as required are listed
 - GitHub pauses scheduled workflows after 60 days without repo activity; re-enable it in the Actions tab
+
+## License
+
+Wrist Store is free software, released under the [GNU General Public License v3.0 or later](LICENSE) (GPL-3.0-or-later).
