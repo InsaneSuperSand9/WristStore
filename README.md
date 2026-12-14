@@ -50,7 +50,9 @@ Android Studio's **Run** installs a debug build as a separate app, **Wrist Store
 
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`
 2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`
-3. Merge to `main`, then tag and push: `git tag v<versionName>` and `git push origin v<versionName>`
+3. Merge to `main`, then create the tag `v<versionName>`, either:
+   - with git: `git tag v<versionName>` and `git push origin v<versionName>`
+   - or on github.com (also from a phone): **Releases > Draft a new release > Choose a tag**, type `v<versionName>`, **Create new tag on publish** (target `main`), **Publish release**
 
 The Release workflow checks that the tag matches `versionName`, builds a signed APK and publishes it with its SHA-256. Every pull request is also compiled by the Build workflow, which keeps a debug APK as an artifact.
 

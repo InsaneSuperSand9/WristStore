@@ -1,6 +1,12 @@
 name: Release
 
-# Push a tag like v0.3.1 and this builds a signed APK and publishes a GitHub Release.
+# Builds a signed APK for a tag like v0.3.2 and attaches it to the GitHub Release.
+# Start it either way:
+#   - push a tag from git:  git tag v0.3.2 && git push origin v0.3.2
+#   - or on github.com (works from a phone): Releases > Draft a new release >
+#     Choose a tag > type v0.3.2 > "Create new tag on publish" (target: main) > Publish.
+#     The APK is added to that release a few minutes later.
+# To rebuild an existing tag: Actions > Release > Run workflow > enter the tag.
 #
 # One-time setup, Settings > Secrets and variables > Actions > Repository secrets:
 #   KEYSTORE_BASE64    the release keystore (.jks), base64-encoded
@@ -11,20 +17,32 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build, e.g. v0.3.2"
+        required: true
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
 
       - name: Check tag matches versionName
         id: version
         run: |
-          TAG="${GITHUB_REF_NAME}"
           NAME=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
           CODE=$(sed -n 's/^ *versionCode = \([0-9]*\)/\1/p' app/build.gradle.kts)
           echo "tag=$TAG versionName=$NAME versionCode=$CODE"
@@ -81,11 +99,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${{ steps.version.outputs.tag }}"
           APK="${{ steps.files.outputs.apk }}"
-          gh release create "$TAG" "$APK" "$APK.sha256" \
-            --title "Wrist Store $TAG" \
-            --notes-file "${{ steps.files.outputs.notes }}"
+          NOTES="${{ steps.files.outputs.notes }}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Release was created on github.com: add the APK, keep any notes written there.
+            gh release upload "$TAG" "$APK" "$APK.sha256" --clobber --repo "$GITHUB_REPOSITORY"
+            if [ -z "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)" ]; then
+              gh release edit "$TAG" --notes-file "$NOTES" --repo "$GITHUB_REPOSITORY"
+            fi
+          else
+            gh release create "$TAG" "$APK" "$APK.sha256" \
+              --title "Wrist Store $TAG" \
+              --notes-file "$NOTES" \
+              --repo "$GITHUB_REPOSITORY"
+          fi
 
       - name: Remove keystore
         if: always()
