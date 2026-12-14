@@ -20,7 +20,15 @@ watch: list → download APK from f-droid.org → check SHA-256 → PackageInsta
 - **App list:** https://insanesupersand9.github.io/WristStore/
 - **Machine-readable list:** https://insanesupersand9.github.io/WristStore/wear-index.json
 
-## Install on a watch
+## Download
+
+Signed APKs are on the [Releases](https://github.com/InsaneSuperSand9/WristStore/releases) page. Install one with adb:
+
+```bash
+adb install WristStore-v0.3.1.apk
+```
+
+## Build and run from source
 
 1. On the watch: **Developer options > Wireless debugging**
 2. Pair and connect from a computer:
@@ -33,6 +41,14 @@ watch: list → download APK from f-droid.org → check SHA-256 → PackageInsta
    ```bash
    adb shell appops set io.github.insanesupersand9.wriststore REQUEST_INSTALL_PACKAGES allow
    ```
+
+## Releasing
+
+1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`
+2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`
+3. Merge to `main`, then tag and push: `git tag v<versionName>` and `git push origin v<versionName>`
+
+The Release workflow checks that the tag matches `versionName`, builds a signed APK and publishes it with its SHA-256. Every pull request is also compiled by the Build workflow, which keeps a debug APK as an artifact.
 
 ## Build the list locally
 

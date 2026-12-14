@@ -7,3 +7,6 @@ local.properties
 captures/
 .kotlin/
 site/wear-index.json
+# signing keys: never commit
+*.jks
+*.keystore

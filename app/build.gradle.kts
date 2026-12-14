@@ -12,13 +12,28 @@ android {
         applicationId = "io.github.insanesupersand9.wriststore"
         minSdk = 30          // Wear OS 3+
         targetSdk = 34       // Wear OS 5 = Android 14
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 4
+        versionName = "0.3.1"
+    }
+
+    signingConfigs {
+        // Only the Release workflow (GitHub Actions) sets these. Locally and on F-Droid
+        // they are missing, so release builds stay unsigned (F-Droid signs with its own key).
+        val keystore = System.getenv("WRISTSTORE_KEYSTORE")
+        if (keystore != null) {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("WRISTSTORE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("WRISTSTORE_KEY_ALIAS")
+                keyPassword = System.getenv("WRISTSTORE_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
