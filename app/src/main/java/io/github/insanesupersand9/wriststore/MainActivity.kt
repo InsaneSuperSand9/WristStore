@@ -1,19 +1,25 @@
 package io.github.insanesupersand9.wriststore
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.IntentCompat
 
 class MainActivity : ComponentActivity() {
 
     private val vm: MainViewModel by viewModels()
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,6 +35,19 @@ class MainActivity : ComponentActivity() {
         }
         // Status can also arrive as a fresh launch (if the activity was not on top).
         if (savedInstanceState == null) handleInstallStatus(intent)
+
+        UpdateCheckWorker.schedule(this)
+        askForNotificationsOnce()
+    }
+
+    /** Android 13+ needs permission for the daily "updates available" notification. Asked only once. */
+    private fun askForNotificationsOnce() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (UpdateNotifier.canNotify(this)) return
+        val prefs = getSharedPreferences("main", MODE_PRIVATE)
+        if (prefs.getBoolean("asked_notifications", false)) return
+        prefs.edit().putBoolean("asked_notifications", true).apply()
+        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -39,6 +58,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vm.refreshInstalled()
+        UpdateNotifier.dismiss(this)
     }
 
     private fun handleInstallStatus(intent: Intent) {

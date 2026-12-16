@@ -64,6 +64,7 @@ fun WearApp(vm: MainViewModel, actions: AppActions) {
                     state = state,
                     onOpenInstallSettings = actions.openInstallSettings,
                     onRefresh = vm::refreshIndex,
+                    onUpdateAll = vm::updateAll,
                     onSelect = { app -> nav.navigate("app/${app.packageName}") },
                 )
             }
@@ -71,7 +72,7 @@ fun WearApp(vm: MainViewModel, actions: AppActions) {
                 AppDetailScreen(
                     state = state,
                     packageName = entry.arguments?.getString("pkg").orEmpty(),
-                    onInstall = vm::install,
+                    onInstall = { vm.install(it) },
                     onOpen = actions.openApp,
                     onUninstall = actions.uninstall,
                 )
@@ -85,6 +86,7 @@ private fun AppListScreen(
     state: UiState,
     onOpenInstallSettings: () -> Unit,
     onRefresh: () -> Unit,
+    onUpdateAll: () -> Unit,
     onSelect: (IndexApp) -> Unit,
 ) {
     // Wrist Store itself is not listed with the other apps; it only shows up when it has an update.
@@ -96,6 +98,7 @@ private fun AppListScreen(
     val apps = state.apps
         .filter { it.packageName != Config.SELF_PACKAGE }
         .sortedByDescending { it.hasUpdate(state.installed[it.packageName]) }
+    val updateCount = apps.count { it.hasUpdate(state.installed[it.packageName]) }
     val listState = rememberScalingLazyListState()
 
     Scaffold(
@@ -127,6 +130,17 @@ private fun AppListScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            if (updateCount > 0) {
+                item {
+                    Chip(
+                        onClick = onUpdateAll,
+                        enabled = !state.busy,
+                        label = { Text(stringResource(R.string.update_all, updateCount)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
