@@ -13,8 +13,10 @@ Usage:
 """
 
 import argparse
+import hashlib
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -25,10 +27,84 @@ MAX_VERSIONS = 6        # a few versions per app, so the watch can skip ones it 
 FORMAT_VERSION = 1
 
 
-def download(url: str, timeout: int = 300) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": "WristStore-index-builder/1"})
+def download(url: str, timeout: int = 300, headers: dict | None = None) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": "WristStore-index-builder/1", **(headers or {})})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
+
+
+def build_self_entry(slug: str) -> dict | None:
+    """Wrist Store itself, from the latest GitHub release of `slug` (owner/repo).
+
+    Lets the watch update Wrist Store like any other app. The APK's SHA-256 comes from the
+    .sha256 file the Release workflow publishes next to it.
+    """
+    api_headers = {"Accept": "application/vnd.github+json"}
+    if os.environ.get("GITHUB_TOKEN"):
+        api_headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+    try:
+        release = json.loads(download(f"https://api.github.com/repos/{slug}/releases/latest", 60, api_headers))
+        tag = release["tag_name"]
+        assets = release.get("assets") or []
+        apk = next((a for a in assets if a["name"].endswith(".apk")), None)
+        sha_file = next((a for a in assets if a["name"].endswith(".apk.sha256")), None)
+        if not apk or not sha_file:
+            print(f"WARNING: release {tag} has no APK or .sha256, skipping Wrist Store entry", flush=True)
+            return None
+        sha256 = download(sha_file["browser_download_url"], 60).decode().split()[0].lower()
+
+        raw = f"https://raw.githubusercontent.com/{slug}/{tag}"
+        gradle = download(f"{raw}/app/build.gradle.kts", 60).decode()
+
+        def field(pattern: str) -> str:
+            m = re.search(pattern, gradle)
+            if not m:
+                raise ValueError(f"{pattern!r} not found in app/build.gradle.kts at {tag}")
+            return m.group(1)
+
+        app_id = field(r'applicationId\s*=\s*"([^"]+)"')
+        version_name = field(r'versionName\s*=\s*"([^"]+)"')
+        version_code = int(field(r"versionCode\s*=\s*(\d+)"))
+        min_sdk = int(field(r"minSdk\s*=\s*(\d+)"))
+
+        listing = f"{raw}/fastlane/metadata/android/en-US"
+        try:
+            summary = download(f"{listing}/short_description.txt", 60).decode().strip()
+        except Exception:
+            summary = ""
+        icon_url = f"{listing}/images/icon.png"
+        try:
+            icon_sha256 = hashlib.sha256(download(icon_url, 60)).hexdigest()
+        except Exception:
+            icon_url, icon_sha256 = None, None
+    except Exception as e:  # never break the F-Droid list because of this entry
+        print(f"WARNING: could not build the Wrist Store entry: {e}", flush=True)
+        return None
+
+    print(f"  {app_id:50} {version_name} ({version_code})  [GitHub release {tag}]", flush=True)
+    return {
+        "packageName": app_id,
+        "name": {"en-US": "Wrist Store"},
+        "summary": {"en-US": summary} if summary else {},
+        "icon": icon_url,
+        "iconSha256": icon_sha256,
+        "license": "GPL-3.0-or-later",
+        "sourceCode": f"https://github.com/{slug}",
+        "categories": ["App Store & Updater"],
+        "lastUpdated": None,
+        "repo": "GitHub",
+        "versions": [{
+            "versionName": version_name,
+            "versionCode": version_code,
+            "minSdk": min_sdk,
+            "nativecode": [],
+            "apk": apk["browser_download_url"],
+            "sha256": sha256,
+            "size": apk.get("size", 0),
+            "antiFeatures": [],
+            "added": None,
+        }],
+    }
 
 
 def repo_url(repo: str, name: str) -> str:
@@ -137,6 +213,8 @@ def main() -> int:
     ap.add_argument("--repo", default=DEFAULT_REPO, help="F-Droid repo address (default: %(default)s)")
     ap.add_argument("--input", help="local index-v2.json instead of downloading")
     ap.add_argument("--out", required=True, help="output path, e.g. site/wear-index.json")
+    ap.add_argument("--self-repo", metavar="OWNER/REPO",
+                    help="also add Wrist Store itself from the latest GitHub release of this repo")
     ap.add_argument("--min-apps", type=int, default=1,
                     help="fail if fewer apps are found, so a broken run never publishes an empty list")
     args = ap.parse_args()
@@ -160,6 +238,11 @@ def main() -> int:
     if len(apps) < args.min_apps:
         print(f"ERROR: only {len(apps)} apps (< {args.min_apps}). Not writing output.", file=sys.stderr)
         return 1
+
+    if args.self_repo:
+        self_entry = build_self_entry(args.self_repo)
+        if self_entry:
+            apps = [a for a in apps if a["packageName"] != self_entry["packageName"]] + [self_entry]
 
     out = {
         "formatVersion": FORMAT_VERSION,

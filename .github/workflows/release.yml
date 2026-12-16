@@ -25,6 +25,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # start the Wear index workflow after publishing
 
 concurrency:
   group: release-${{ inputs.tag || github.ref_name }}
@@ -113,6 +114,11 @@ jobs:
               --notes-file "$NOTES" \
               --repo "$GITHUB_REPOSITORY"
           fi
+
+      - name: Refresh the app list (so watches see this release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run wear-index.yml --ref main --repo "$GITHUB_REPOSITORY"
 
       - name: Remove keystore
         if: always()

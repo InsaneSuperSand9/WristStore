@@ -118,8 +118,8 @@ fun AppDetailScreen(
                 }
             }
 
-            // Open and uninstall
-            if (installed != null) {
+            // Open and uninstall (not for Wrist Store itself)
+            if (installed != null && app.packageName != context.packageName) {
                 item {
                     Chip(
                         onClick = { onOpen(app.packageName) },

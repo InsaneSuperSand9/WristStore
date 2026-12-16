@@ -159,7 +159,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 check(info.packageName == app.packageName) { "Wrong package in APK: ${info.packageName}" }
                 check(info.longVersionCode == version.versionCode) { "Wrong version in APK: ${info.longVersionCode}" }
 
-                setStatus(ctx.getString(R.string.status_installing))
+                setStatus(
+                    ctx.getString(
+                        if (pkg == ctx.packageName) R.string.status_self_restart else R.string.status_installing,
+                    ),
+                )
                 withContext(Dispatchers.IO) { Installer.install(ctx, file, app.packageName) }
                 // The final result arrives in onInstallStatus(). Don't block the UI meanwhile:
                 // if the user swipes the confirm screen away, Android sometimes sends nothing.

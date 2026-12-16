@@ -33,6 +33,11 @@
     <string name="status_confirm">Confirm the install on your watch</string>
     <string name="status_error">Error: %1$s</string>
 
+    <!-- Self-update -->
+    <string name="self_update_available">Update Wrist Store</string>
+    <string name="status_self_restart">Wrist Store will close to finish the update</string>
+    <string name="footer_version">Wrist Store %1$s</string>
+
     <!-- App detail screen -->
     <string name="detail_install">Install %1$s</string>
     <string name="detail_update">Update to %1$s</string>
