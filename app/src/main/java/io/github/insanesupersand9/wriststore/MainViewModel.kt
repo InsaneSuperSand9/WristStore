@@ -38,6 +38,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** App currently being installed; install results are reported for it. */
     private var currentPackage: String? = null
 
+    /** Apps still waiting in "Update all", installed one after another. */
+    private val updateQueue = ArrayDeque<String>()
+
     init {
         refreshIndex()
     }
@@ -112,24 +115,44 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(status = text, statusPackage = packageName) }
     }
 
-    fun install(app: IndexApp) {
+    /** Updates every installed app that has a newer version (not Wrist Store itself), one by one. */
+    fun updateAll() {
         if (_state.value.busy) return
+        updateQueue.clear()
+        findUpdates(ctx, _state.value.apps)
+            .filter { it.packageName != ctx.packageName && it.packageName != Config.SELF_PACKAGE }
+            .forEach { updateQueue.addLast(it.packageName) }
+        installNextInQueue()
+    }
+
+    private fun installNextInQueue() {
+        while (updateQueue.isNotEmpty()) {
+            val pkg = updateQueue.removeFirst()
+            val app = _state.value.apps.firstOrNull { it.packageName == pkg } ?: continue
+            if (install(app)) return // the next one starts when this one reports back
+        }
+    }
+
+    /** Returns true if an install was started (its result arrives in onInstallStatus). */
+    fun install(app: IndexApp): Boolean {
+        if (_state.value.busy) return false
         val pkg = app.packageName
 
         val version = app.bestVersion()
         if (version == null) {
             showMessage(ctx.getString(R.string.status_no_compatible, app.name), pkg)
-            return
+            return false
         }
         val installedCode = _state.value.installed[pkg]?.versionCode
         if (installedCode != null && installedCode >= version.versionCode) {
             showMessage(ctx.getString(R.string.status_up_to_date, app.name, version.versionName), pkg)
-            return
+            return false
         }
         if (!ctx.packageManager.canRequestPackageInstalls()) {
             _state.update { it.copy(canInstall = false) }
             showMessage(ctx.getString(R.string.status_allow_first), pkg)
-            return
+            updateQueue.clear()
+            return false
         }
 
         currentPackage = pkg
@@ -159,7 +182,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 check(info.packageName == app.packageName) { "Wrong package in APK: ${info.packageName}" }
                 check(info.longVersionCode == version.versionCode) { "Wrong version in APK: ${info.longVersionCode}" }
 
-                setStatus(ctx.getString(R.string.status_installing))
+                setStatus(
+                    ctx.getString(
+                        if (pkg == ctx.packageName) R.string.status_self_restart else R.string.status_installing,
+                    ),
+                )
                 withContext(Dispatchers.IO) { Installer.install(ctx, file, app.packageName) }
                 // The final result arrives in onInstallStatus(). Don't block the UI meanwhile:
                 // if the user swipes the confirm screen away, Android sometimes sends nothing.
@@ -168,11 +195,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 throw e
             } catch (e: Exception) {
                 finish(ctx.getString(R.string.status_error, e.message ?: e.javaClass.simpleName))
+                installNextInQueue()
             } finally {
                 lease.release()
                 apk?.delete()
             }
         }
+        return true
     }
 
     fun onInstallStatus(status: Int, message: String?) {
@@ -190,6 +219,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         _state.update { it.copy(busy = false, progress = null, status = text.trim(), statusPackage = currentPackage) }
         if (status == PackageInstaller.STATUS_SUCCESS) refreshInstalled()
+
+        // "Update all": go on with the next app, unless the user cancelled.
+        when (status) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> Unit
+            PackageInstaller.STATUS_FAILURE_ABORTED -> updateQueue.clear()
+            else -> installNextInQueue()
+        }
     }
 
     private fun setStatus(text: String) {

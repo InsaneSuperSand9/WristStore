@@ -4,6 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Set only by the Release workflow (GitHub Actions); see release.yml.
+val releaseKeystore: String? = System.getenv("WRISTSTORE_KEYSTORE")
+
 android {
     namespace = "io.github.insanesupersand9.wriststore"
     compileSdk = 35
@@ -12,17 +15,20 @@ android {
         applicationId = "io.github.insanesupersand9.wriststore"
         minSdk = 30          // Wear OS 3+
         targetSdk = 34       // Wear OS 5 = Android 14
-        versionCode = 6
-        versionName = "0.4"
+        versionCode = 7
+        versionName = "0.5"
+
+        // Self-update from GitHub Releases only in our own signed builds. F-Droid builds
+        // (signed with F-Droid's key) and debug builds leave it off.
+        buildConfigField("boolean", "SELF_UPDATE", (releaseKeystore != null).toString())
     }
 
     signingConfigs {
         // Only the Release workflow (GitHub Actions) sets these. Locally and on F-Droid
         // they are missing, so release builds stay unsigned (F-Droid signs with its own key).
-        val keystore = System.getenv("WRISTSTORE_KEYSTORE")
-        if (keystore != null) {
+        if (releaseKeystore != null) {
             create("release") {
-                storeFile = file(keystore)
+                storeFile = file(releaseKeystore)
                 storePassword = System.getenv("WRISTSTORE_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("WRISTSTORE_KEY_ALIAS")
                 keyPassword = System.getenv("WRISTSTORE_KEY_PASSWORD")
@@ -57,6 +63,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -71,5 +78,6 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }

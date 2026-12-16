@@ -64,6 +64,7 @@ fun WearApp(vm: MainViewModel, actions: AppActions) {
                     state = state,
                     onOpenInstallSettings = actions.openInstallSettings,
                     onRefresh = vm::refreshIndex,
+                    onUpdateAll = vm::updateAll,
                     onSelect = { app -> nav.navigate("app/${app.packageName}") },
                 )
             }
@@ -71,7 +72,7 @@ fun WearApp(vm: MainViewModel, actions: AppActions) {
                 AppDetailScreen(
                     state = state,
                     packageName = entry.arguments?.getString("pkg").orEmpty(),
-                    onInstall = vm::install,
+                    onInstall = { vm.install(it) },
                     onOpen = actions.openApp,
                     onUninstall = actions.uninstall,
                 )
@@ -85,10 +86,19 @@ private fun AppListScreen(
     state: UiState,
     onOpenInstallSettings: () -> Unit,
     onRefresh: () -> Unit,
+    onUpdateAll: () -> Unit,
     onSelect: (IndexApp) -> Unit,
 ) {
+    // Wrist Store itself is not listed with the other apps; it only shows up when it has an update.
+    val self = state.apps.firstOrNull { it.packageName == Config.SELF_PACKAGE }
+    val selfInstalled = self?.let { state.installed[it.packageName] }
+    val selfUpdate: IndexApp? = self?.takeIf { BuildConfig.SELF_UPDATE && it.hasUpdate(selfInstalled) }
+
     // Apps with an update first, the rest keeps the index order (by name).
-    val apps = state.apps.sortedByDescending { it.hasUpdate(state.installed[it.packageName]) }
+    val apps = state.apps
+        .filter { it.packageName != Config.SELF_PACKAGE }
+        .sortedByDescending { it.hasUpdate(state.installed[it.packageName]) }
+    val updateCount = apps.count { it.hasUpdate(state.installed[it.packageName]) }
     val listState = rememberScalingLazyListState()
 
     Scaffold(
@@ -102,6 +112,39 @@ private fun AppListScreen(
             item { ListHeader { Text(stringResource(R.string.app_name)) } }
 
             item { StatusBlock(state) }
+
+            if (selfUpdate != null) {
+                item {
+                    Chip(
+                        onClick = { onSelect(selfUpdate) },
+                        icon = { AppIcon(selfUpdate) },
+                        label = { Text(stringResource(R.string.self_update_available)) },
+                        secondaryLabel = {
+                            Text(
+                                stringResource(
+                                    R.string.version_update,
+                                    selfInstalled?.versionName.orEmpty(),
+                                    selfUpdate.bestVersion()?.versionName.orEmpty(),
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            if (updateCount > 0) {
+                item {
+                    Chip(
+                        onClick = onUpdateAll,
+                        enabled = !state.busy,
+                        label = { Text(stringResource(R.string.update_all, updateCount)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
 
             if (!state.canInstall) {
                 item {
@@ -130,6 +173,14 @@ private fun AppListScreen(
                     label = { Text(stringResource(if (state.loadingIndex) R.string.refreshing else R.string.refresh_list)) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            item {
+                Text(
+                    stringResource(R.string.footer_version, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.caption3,
+                    color = MaterialTheme.colors.onSurfaceVariant,
                 )
             }
         }

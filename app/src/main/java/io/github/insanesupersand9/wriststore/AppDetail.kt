@@ -118,8 +118,8 @@ fun AppDetailScreen(
                 }
             }
 
-            // Open and uninstall
-            if (installed != null) {
+            // Open and uninstall (not for Wrist Store itself)
+            if (installed != null && app.packageName != context.packageName) {
                 item {
                     Chip(
                         onClick = { onOpen(app.packageName) },
@@ -149,6 +149,10 @@ fun AppDetailScreen(
             }
             if (shown != null && shown.size > 0) {
                 item { InfoLine(stringResource(R.string.detail_size), Formatter.formatShortFileSize(context, shown.size)) }
+            }
+            val repo = app.repo
+            if (repo != null) {
+                item { InfoLine(stringResource(R.string.detail_source), repo) }
             }
             val license = app.license
             if (license != null) {

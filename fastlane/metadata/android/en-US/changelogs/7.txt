@@ -1,0 +1,4 @@
+* Wrist Store updates itself from GitHub Releases
+* Daily check for app updates with a notification
+* Update all apps with one tap
+* More apps: IzzyOnDroid repo next to F-Droid

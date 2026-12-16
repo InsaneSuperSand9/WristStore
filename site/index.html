@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wrist Store: Wear OS apps from F-Droid</title>
+<title>Wrist Store: Wear OS apps from F-Droid and IzzyOnDroid</title>
 <style>
   body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #222; }
   h1 { font-size: 1.4rem; }
@@ -13,7 +13,7 @@
 </style>
 </head>
 <body>
-<h1>Wrist Store: Wear OS apps from F-Droid</h1>
+<h1>Wrist Store: Wear OS apps from F-Droid and IzzyOnDroid</h1>
 <p>Machine-readable list: <a href="wear-index.json"><code>wear-index.json</code></a> <span class="muted" id="meta"></span></p>
 <ul id="list"><li class="muted">Loading…</li></ul>
 <script>
@@ -32,13 +32,15 @@
       if (a.icon) img.src = a.icon;
       li.appendChild(img);
       const link = document.createElement("a");
-      link.href = "https://f-droid.org/packages/" + a.packageName + "/";
+      link.href = a.repo === "IzzyOnDroid" ? "https://apt.izzysoft.de/fdroid/index/apk/" + a.packageName
+                : a.repo === "GitHub" ? a.sourceCode
+                : "https://f-droid.org/packages/" + a.packageName + "/";
       link.textContent = pick(a.name) || a.packageName;
       li.appendChild(link);
       li.append(" " + a.versions[0].versionName + " ");
       const s = document.createElement("span");
       s.className = "muted";
-      s.textContent = pick(a.summary);
+      s.textContent = pick(a.summary) + (a.repo ? " · " + a.repo : "");
       li.appendChild(s);
       ul.appendChild(li);
     }

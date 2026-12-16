@@ -33,6 +33,19 @@
     <string name="status_confirm">Confirm the install on your watch</string>
     <string name="status_error">Error: %1$s</string>
 
+    <!-- Self-update -->
+    <string name="self_update_available">Update Wrist Store</string>
+    <string name="status_self_restart">Wrist Store will close to finish the update</string>
+    <string name="footer_version">Wrist Store %1$s</string>
+
+    <!-- Updates -->
+    <string name="update_all">Update all (%1$d)</string>
+    <string name="notif_channel">App updates</string>
+    <plurals name="notif_updates_title">
+        <item quantity="one">%d update available</item>
+        <item quantity="other">%d updates available</item>
+    </plurals>
+
     <!-- App detail screen -->
     <string name="detail_install">Install %1$s</string>
     <string name="detail_update">Update to %1$s</string>
@@ -42,6 +55,7 @@
     <string name="detail_installed">Installed</string>
     <string name="detail_size">Download size</string>
     <string name="detail_license">License</string>
+    <string name="detail_source">Source</string>
     <string name="detail_anti_features">Anti-features</string>
     <string name="detail_not_compatible">No version of this app runs on this watch</string>
     <string name="detail_not_found">This app is no longer in the list</string>
