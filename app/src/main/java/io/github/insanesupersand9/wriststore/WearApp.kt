@@ -92,7 +92,7 @@ private fun AppListScreen(
     // Wrist Store itself is not listed with the other apps; it only shows up when it has an update.
     val self = state.apps.firstOrNull { it.packageName == Config.SELF_PACKAGE }
     val selfInstalled = self?.let { state.installed[it.packageName] }
-    val selfUpdate = BuildConfig.SELF_UPDATE && self != null && self.hasUpdate(selfInstalled)
+    val selfUpdate: IndexApp? = self?.takeIf { BuildConfig.SELF_UPDATE && it.hasUpdate(selfInstalled) }
 
     // Apps with an update first, the rest keeps the index order (by name).
     val apps = state.apps
@@ -113,18 +113,18 @@ private fun AppListScreen(
 
             item { StatusBlock(state) }
 
-            if (selfUpdate && self != null) {
+            if (selfUpdate != null) {
                 item {
                     Chip(
-                        onClick = { onSelect(self) },
-                        icon = { AppIcon(self) },
+                        onClick = { onSelect(selfUpdate) },
+                        icon = { AppIcon(selfUpdate) },
                         label = { Text(stringResource(R.string.self_update_available)) },
                         secondaryLabel = {
                             Text(
                                 stringResource(
                                     R.string.version_update,
                                     selfInstalled?.versionName.orEmpty(),
-                                    self.bestVersion()?.versionName.orEmpty(),
+                                    selfUpdate.bestVersion()?.versionName.orEmpty(),
                                 ),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
