@@ -36,6 +36,8 @@ data class IndexApp(
     val iconSha256: String?,
     /** SPDX id, e.g. "GPL-3.0-or-later". */
     val license: String?,
+    /** Where the APK comes from: "F-Droid", "IzzyOnDroid" or "GitHub". */
+    val repo: String?,
     /** Newest first. */
     val versions: List<IndexVersion>,
 ) {
@@ -103,6 +105,7 @@ object WearIndex {
                 iconUrl = if (a.isNull("icon")) null else a.getString("icon"),
                 iconSha256 = if (a.isNull("iconSha256")) null else a.getString("iconSha256").lowercase(Locale.ROOT),
                 license = if (a.isNull("license")) null else a.getString("license"),
+                repo = if (a.isNull("repo")) null else a.getString("repo"),
                 versions = versions,
             )
         }

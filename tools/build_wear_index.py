@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Build a small index of Wear OS apps from the F-Droid repo.
+"""Build a small index of Wear OS apps from F-Droid and IzzyOnDroid.
 
-Downloads F-Droid's index-v2.json (tens of MB, too big for a watch), keeps only
+Downloads each repo's index-v2.json (tens of MB, too big for a watch), keeps only
 apps whose APK declares <uses-feature android:name="android.hardware.type.watch">,
 and writes a compact wear-index.json that the watch app downloads instead.
+When an app is in more than one repo, the first repo wins (F-Droid before IzzyOnDroid).
 
 Only Python standard library, so it runs on a stock GitHub Actions runner.
 
 Usage:
   python3 tools/build_wear_index.py --out site/wear-index.json
-  python3 tools/build_wear_index.py --input index-v2.json --out site/wear-index.json   # offline test
+  python3 tools/build_wear_index.py --repo https://f-droid.org/repo --input index-v2.json --out site/wear-index.json   # offline test
 """
 
 import argparse
@@ -21,7 +22,10 @@ import sys
 import time
 import urllib.request
 
-DEFAULT_REPO = "https://f-droid.org/repo"
+DEFAULT_REPOS = [
+    "https://f-droid.org/repo",
+    "https://apt.izzysoft.de/fdroid/repo",
+]
 WATCH_FEATURE = "android.hardware.type.watch"
 MAX_VERSIONS = 6        # a few versions per app, so the watch can skip ones it can't run (SDK/ABI)
 FORMAT_VERSION = 1
@@ -142,6 +146,15 @@ def pick_localized_file(files: dict | None, repo: str) -> tuple[str | None, str 
     return repo_url(repo, chosen["name"]), (sha.lower() if sha else None)
 
 
+def repo_label(address: str, index: dict) -> str:
+    if "f-droid.org" in address:
+        return "F-Droid"
+    if "izzysoft.de" in address:
+        return "IzzyOnDroid"
+    names = (index.get("repo") or {}).get("name") or {}
+    return names.get("en-US") or next(iter(names.values()), address)
+
+
 def display_name(app: dict) -> str:
     names = app.get("name") or {}
     return names.get("en-US") or next(iter(names.values()), app["packageName"])
@@ -210,8 +223,11 @@ def build_apps(index: dict, repo: str) -> list:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--repo", default=DEFAULT_REPO, help="F-Droid repo address (default: %(default)s)")
-    ap.add_argument("--input", help="local index-v2.json instead of downloading")
+    ap.add_argument("--repo", action="append",
+                    help="repo address, repeat for several; earlier repos win for apps in more than one "
+                         "(default: F-Droid, then IzzyOnDroid)")
+    ap.add_argument("--input", action="append",
+                    help="local index-v2.json for the --repo at the same position, instead of downloading")
     ap.add_argument("--out", required=True, help="output path, e.g. site/wear-index.json")
     ap.add_argument("--self-repo", metavar="OWNER/REPO",
                     help="also add Wrist Store itself from the latest GitHub release of this repo")
@@ -219,21 +235,46 @@ def main() -> int:
                     help="fail if fewer apps are found, so a broken run never publishes an empty list")
     args = ap.parse_args()
 
-    if args.input:
-        with open(args.input, "rb") as f:
-            raw = f.read()
-    else:
-        url = repo_url(args.repo, "index-v2.json")
-        print(f"Downloading {url} ...", flush=True)
-        raw = download(url)
-    print(f"index-v2.json: {len(raw) / 1e6:.1f} MB", flush=True)
+    repos = args.repo or DEFAULT_REPOS
+    inputs = args.input or []
+    if inputs and len(inputs) != len(repos):
+        ap.error("give one --input per --repo")
 
-    index = json.loads(raw)
-    apps = build_apps(index, args.repo)
-    print(f"Wear OS apps found: {len(apps)}", flush=True)
-    for a in apps:
-        v = a["versions"][0]
-        print(f"  {a['packageName']:50} {v['versionName']} ({v['versionCode']})")
+    apps: list = []
+    seen: set = set()
+    sources: list = []
+    for i, address in enumerate(repos):
+        try:
+            if inputs:
+                with open(inputs[i], "rb") as f:
+                    raw = f.read()
+            else:
+                url = repo_url(address, "index-v2.json")
+                print(f"Downloading {url} ...", flush=True)
+                raw = download(url)
+            index = json.loads(raw)
+        except Exception as e:
+            if i == 0:
+                raise  # the main repo is required
+            print(f"WARNING: skipping {address}: {e}", flush=True)
+            continue
+
+        label = repo_label(address, index)
+        found = build_apps(index, address)
+        new = [a for a in found if a["packageName"] not in seen]
+        for a in new:
+            a["repo"] = label
+            seen.add(a["packageName"])
+        apps += new
+        sources.append({"name": label, "address": address, "timestamp": (index.get("repo") or {}).get("timestamp")})
+
+        print(f"{label}: index {len(raw) / 1e6:.1f} MB, {len(found)} Wear OS apps, {len(new)} new", flush=True)
+        for a in new:
+            v = a["versions"][0]
+            print(f"  {a['packageName']:50} {v['versionName']} ({v['versionCode']})")
+
+    apps.sort(key=lambda a: (display_name(a).lower(), a["packageName"]))
+    print(f"Wear OS apps in total: {len(apps)}", flush=True)
 
     if len(apps) < args.min_apps:
         print(f"ERROR: only {len(apps)} apps (< {args.min_apps}). Not writing output.", file=sys.stderr)
@@ -247,8 +288,7 @@ def main() -> int:
     out = {
         "formatVersion": FORMAT_VERSION,
         "generated": int(time.time() * 1000),
-        "source": args.repo,
-        "repoTimestamp": (index.get("repo") or {}).get("timestamp"),
+        "sources": sources,
         "apps": apps,
     }
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)

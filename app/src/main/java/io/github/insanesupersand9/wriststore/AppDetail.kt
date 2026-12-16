@@ -150,6 +150,10 @@ fun AppDetailScreen(
             if (shown != null && shown.size > 0) {
                 item { InfoLine(stringResource(R.string.detail_size), Formatter.formatShortFileSize(context, shown.size)) }
             }
+            val repo = app.repo
+            if (repo != null) {
+                item { InfoLine(stringResource(R.string.detail_source), repo) }
+            }
             val license = app.license
             if (license != null) {
                 item { InfoLine(stringResource(R.string.detail_license), license) }

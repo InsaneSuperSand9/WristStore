@@ -1,12 +1,18 @@
 # Wrist Store
 
-An app store for Wear OS watches with open-source apps from [F-Droid](https://f-droid.org). It lists the F-Droid apps that run on a watch and installs them directly on the watch: no phone and no adb needed.
+An app store for Wear OS watches with open-source apps from [F-Droid](https://f-droid.org) and [IzzyOnDroid](https://apt.izzysoft.de/fdroid/). It lists the apps that run on a watch and installs and updates them directly on the watch: no phone and no adb needed.
+
+- Install, update, open and uninstall watch apps
+- Daily check with an "updates available" notification, and **Update all**
+- Every download checked against the SHA-256 from the repo index
+- Wrist Store updates itself from GitHub Releases
 
 ## How it works
 
 ```
-F-Droid index-v2.json (tens of MB)
-        │  GitHub Action, once a day
+F-Droid + IzzyOnDroid index-v2.json (tens of MB each)
++ latest Wrist Store GitHub release
+        │  GitHub Action, once a day and after each release
         ▼
 tools/build_wear_index.py  → keeps only apps that require android.hardware.type.watch
         │
@@ -14,7 +20,7 @@ tools/build_wear_index.py  → keeps only apps that require android.hardware.typ
 GitHub Pages: wear-index.json (a few kB)
         │
         ▼
-watch: list → download APK from f-droid.org → check SHA-256 → PackageInstaller
+watch: list → download APK (f-droid.org / IzzyOnDroid / GitHub) → check SHA-256 → PackageInstaller
 ```
 
 - **App list:** https://insanesupersand9.github.io/WristStore/
@@ -87,13 +93,14 @@ The workflow then rebuilds the list every day at 04:17 UTC.
 | `Installer.kt` | `PackageInstaller` session |
 | `MainActivity.kt` | install status, system confirm screen |
 | `WearApp.kt` | navigation and the app list (Compose for Wear OS) |
+| `UpdateCheckWorker.kt`, `UpdateNotifier.kt` | daily update check and notification |
 | `AppDetail.kt` | app screen: install / update / open / uninstall, details |
 | `AppIcon.kt`, `IconCache.kt` | app icons: memory + disk cache, letter placeholder when F-Droid has no icon |
 | `res/values/strings.xml` | all UI text, ready for translations |
 
 ## Known limitations
 
-- No background updates
+- Updates are checked in the background, but installing still needs a tap (Android asks to confirm apps Wrist Store didn't install itself)
 - Only apps that declare `android.hardware.type.watch` as required are listed
 - GitHub pauses scheduled workflows after 60 days without repo activity; re-enable it in the Actions tab
 

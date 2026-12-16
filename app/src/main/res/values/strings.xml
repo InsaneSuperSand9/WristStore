@@ -55,6 +55,7 @@
     <string name="detail_installed">Installed</string>
     <string name="detail_size">Download size</string>
     <string name="detail_license">License</string>
+    <string name="detail_source">Source</string>
     <string name="detail_anti_features">Anti-features</string>
     <string name="detail_not_compatible">No version of this app runs on this watch</string>
     <string name="detail_not_found">This app is no longer in the list</string>
